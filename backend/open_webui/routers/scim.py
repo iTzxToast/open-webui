@@ -728,8 +728,23 @@ async def get_groups(
     db: Session = Depends(get_session),
 ):
     """List SCIM Groups"""
-    # Get all groups
-    groups_list = Groups.get_all_groups(db=db)
+    
+    # Handle filtering
+    if filter:
+        # Simple filter parsing - supports displayName eq "name"
+        if "displayName eq" in filter:
+            group_name = filter.split('"')[1]
+            group = Groups.get_group_by_name(group_name, db=db)
+            groups_list = [group] if group else []
+            total = 1 if group else 0
+        else:
+            # If filter format is not recognized, get all groups
+            groups_list = Groups.get_all_groups(db=db)
+            total = len(groups_list)
+    else:
+        # No filter - get all groups
+        groups_list = Groups.get_all_groups(db=db)
+        total = len(groups_list)
 
     # Apply pagination
     total = len(groups_list)
